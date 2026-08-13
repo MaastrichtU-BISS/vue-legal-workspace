@@ -1,116 +1,63 @@
 import type { DefineComponent, Plugin } from "vue";
 
-/** One label an annotator can apply. */
-export interface Label {
-  name: string;
-  /** A CSS colour. The host may assign one when the person creating did not. */
-  color?: string;
-}
-
-/** A named set of labels, made once and reused by any number of tasks. */
-export interface Labelset {
-  id: number;
-  name: string;
-  desc?: string;
-  labels: Label[];
-  task_count?: number;
-}
-
-/** A collection of documents, made once and reused by any number of tasks. */
-export interface Dataset {
-  id: number;
-  name: string;
-  desc?: string;
-  documents: number;
-  task_count?: number;
-}
-
-/** Somebody who annotates. */
-export interface Annotator {
-  id: number;
-  name: string;
-  email: string;
-}
-
-/** A dataset and a labelset, given to some people to work through. */
-export interface Task {
-  id: number;
-  name: string;
-  desc?: string;
-  annotation_level: string;
-  dataset_id: number;
-  dataset_name: string;
-  labelset_id: number;
-  labelset_name: string;
-  annotators: Annotator[];
-  documents: number;
-  done: number;
-  total: number;
-}
-
-/** What the new-task form collects. */
-export interface TaskSpec {
-  name: string;
-  desc?: string;
-  dataset_id: number;
-  labelset_id: number;
-  annotation_level: string;
-  ann_guidelines?: string;
-  /**
-   * Email addresses, not ids. Whoever sets up a task knows who should do it,
-   * and those people have usually never opened the platform — resolving an
-   * address to a person, and telling them, is the host's job.
-   */
-  annotators: string[];
+/** One column of a tab's table. */
+export interface Column {
+  key: string;
+  label: string;
+  /** Right-aligned and quieter. For counts and dates. */
+  align?: "start" | "end";
 }
 
 /**
- * Everything this component needs a host to be able to do.
+ * One thing in a tab's table.
  *
- * Nothing here is HTTP. A host talks to its own server, its own database, or a
- * fixture in a test, and the workspace never learns which.
- *
- * There is no createDataset: a labelset is a name and some labels, but a
- * dataset is made by whatever this platform brings documents in with, so that
- * is the #new-dataset slot instead.
+ * Only `id` is required, and only so rows can be keyed and told apart. The
+ * rest is whatever the host's columns name, read by key. There is no index
+ * signature on purpose — it would stop hosts passing rows they declared as
+ * interfaces, which is all of them.
  */
-export interface WorkspaceSource {
-  listTasks(): Promise<Task[]>;
-  createTask(spec: TaskSpec): Promise<number>;
-  listDatasets(): Promise<Dataset[]>;
-  listLabelsets(): Promise<Labelset[]>;
-  createLabelset(name: string, desc: string, labels: Label[]): Promise<number>;
+export interface Row {
+  id: string | number;
 }
 
-export declare const ANNOTATION_LEVELS: readonly [
-  "word",
-  "sentence",
-  "paragraph",
-  "character",
-  "document",
-];
-
-export type AnnotationLevel = (typeof ANNOTATION_LEVELS)[number];
+/** One tab: a name, a table, and optionally a way to add to it. */
+export interface WorkspaceTab {
+  /** Also the suffix of this tab's slots: `create-<id>`, `open-<id>`. */
+  id: string;
+  label: string;
+  columns: Column[];
+  /** Called whenever the tab is shown, and again after its modal closes. */
+  list(): Promise<Row[]>;
+  /** The button that opens the create modal. Omit for a tab nothing is added to. */
+  createLabel?: string;
+  /** Heading inside the modal. Defaults to createLabel. */
+  createTitle?: string;
+  /** Why nothing can be created right now. Shown in place of the button. */
+  createBlocked?: string;
+  /** Whether a row opens, into the `open-<id>` slot. */
+  openable?: boolean;
+  /** Shown when the tab has nothing in it yet. */
+  empty?: string;
+}
 
 export interface LegalWorkspaceProps {
-  source: WorkspaceSource;
-  /** Which tab opens first. Defaults to "tasks". */
-  tab?: "tasks" | "datasets" | "labelsets";
-  /** Set false when the host has no way to make a dataset. */
-  canCreateDatasets?: boolean;
+  tabs: WorkspaceTab[];
+  /** Which tab opens first, by id. Defaults to the first one given. */
+  tab?: string;
 }
 
 /**
- * The screens a stored annotation platform opens on.
+ * A workspace: tabs, each listing its things in a table.
  *
- * Slots:
+ * Knows nothing about what those things are. Slot names are built from tab
+ * ids, so a host with a "labelsets" tab fills `#create-labelsets`:
  *
- *   #new-dataset  what documents are made with. Receives `done`, to call when
- *                 the host has finished making one.
- *   #task         what can be done with a task once it is open. Receives the
- *                 `task`.
+ *   #create-<tabId>          the modal's contents. Receives `close` (dismiss)
+ *                            and `done` (made one — reloads and reports it).
+ *   #open-<tabId>            an opened row. Receives `item` and `close`.
+ *   #cell-<tabId>-<colKey>   takes over one cell. Receives `item` and `value`.
  *
- * Events: `openTask`, `taskCreated`, `labelsetCreated`.
+ * Events: `open(tabId, item)`, `created(tabId)`.
  *
  * Exposes `reload()`, for a host whose slot changed something.
  */

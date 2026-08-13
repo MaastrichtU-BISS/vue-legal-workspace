@@ -3,7 +3,13 @@
  * A component library that inherits them renders dark text on a dark page the
  * moment somebody mounts it in a theme it never saw. Class names are prefixed
  * so nothing here reaches the host's own chrome, or the modules a host puts
- * inside the slots. */
+ * inside the slots.
+ *
+ * The form and chip rules are here on purpose even though this package has no
+ * forms and no chips: what a host puts in the modal, and in a cell it takes
+ * over, sits inside .lw, and giving those the same buttons and inputs as the
+ * shell is the difference between a workspace and a workspace with somebody
+ * else's form pasted into it. */
 
 .lw {
   color-scheme: light;
@@ -49,12 +55,14 @@
   display: flex;
   gap: 0.4rem;
   margin-bottom: 1rem;
+  flex-wrap: wrap;
 }
 
 .lw-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 0.75rem;
 }
 
@@ -72,46 +80,54 @@
   color: #b91c1c;
 }
 
-.lw-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
+/* Tables ------------------------------------------------------------------ */
 
-.lw-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
+.lw-table {
   width: 100%;
-  text-align: left;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 4px;
-  background: #fff;
+  border-collapse: collapse;
+  font-size: 0.9rem;
 }
 
-.lw-click {
+.lw-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+  padding: 0 0.6rem 0.4rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.lw-table td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: middle;
+}
+
+/* First column carries the name, and is what a reader scans down. */
+.lw-table td:first-child {
+  font-weight: 500;
+}
+
+.lw-table .lw-end {
+  text-align: right;
+  white-space: nowrap;
+  color: #6b7280;
+}
+
+.lw-table tbody tr.lw-click {
   cursor: pointer;
 }
 
-.lw-click:hover {
-  border-color: #2563eb;
+.lw-table tbody tr.lw-click:hover td,
+.lw-table tbody tr.lw-click:focus-visible td {
+  background: #f9fafb;
 }
 
-.lw-main {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
-}
-
-.lw-side {
-  white-space: nowrap;
-  font-size: 0.85rem;
+.lw-table tbody tr.lw-click:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
 }
 
 .lw-chips {
@@ -128,11 +144,78 @@
   color: #1f2937;
 }
 
+/* An opened row ----------------------------------------------------------- */
+
+.lw-open-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* The modal --------------------------------------------------------------- */
+
+.lw-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3rem 1rem;
+  background: rgb(17 24 39 / 45%);
+  overflow-y: auto;
+}
+
+.lw-modal {
+  background: #fff;
+  color: #1f2937;
+  border-radius: 8px;
+  box-shadow: 0 20px 45px rgb(0 0 0 / 25%);
+  width: 100%;
+  max-width: 40rem;
+  /* Wide enough for an upload panel, and it grows for one that needs it. */
+  max-height: calc(100vh - 6rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.lw-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.lw .lw-x {
+  border: 0;
+  background: none;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.25rem 0.4rem;
+  color: #6b7280;
+}
+
+.lw .lw-x:hover {
+  color: #1f2937;
+}
+
+.lw-modal-body {
+  padding: 1.1rem;
+  overflow-y: auto;
+}
+
+/* Chrome for whatever the host puts in the modal -------------------------- */
+
 .lw-form {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-width: 32rem;
 }
 
 .lw-form label {
@@ -161,21 +244,4 @@
 .lw-summary {
   font-size: 0.85rem;
   margin: 0;
-}
-
-.lw-open-head {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  padding-bottom: 0.75rem;
-  margin-bottom: 0.75rem;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.lw-slot {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  align-items: flex-start;
 }

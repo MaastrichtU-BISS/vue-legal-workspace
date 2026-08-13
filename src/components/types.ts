@@ -1,105 +1,77 @@
-// What a stored annotation platform is made of, and what this component needs
-// the host to be able to do with it.
+// What a workspace is, in the smallest terms that still describe one.
 //
-// The shapes are here rather than in the host because they are the contract:
-// three kinds of thing, and a task that joins two of them. A platform storing
-// these in Postgres, in SQLite or in a spreadsheet implements the same source.
+// A workspace is tabs. Each tab lists things in a table and may have a button
+// that opens a modal to make another one. That is the whole model, and it is
+// deliberately empty of meaning: this package does not know what a document,
+// a label or a task is, and nothing here should ever name one.
+//
+// Everything specific arrives from the host — the rows through `list`, the
+// contents of the modal through a slot. A workspace over annotation tasks and
+// a workspace over contract templates are the same component with different
+// tabs passed in.
 
-/** One label an annotator can apply. */
-export interface Label {
-  name: string
-  /** A CSS colour. The host may assign one when the person creating did not. */
-  color?: string
-}
-
-/** A named set of labels, made once and reused by any number of tasks. */
-export interface Labelset {
-  id: number
-  name: string
-  desc?: string
-  labels: Label[]
-  /** Tasks using it, so deleting one can say what it would take with it. */
-  task_count?: number
-}
-
-/** A collection of documents, made once and reused by any number of tasks. */
-export interface Dataset {
-  id: number
-  name: string
-  desc?: string
-  documents: number
-  task_count?: number
-}
-
-/** Somebody who annotates. */
-export interface Annotator {
-  id: number
-  name: string
-  email: string
-}
-
-/** A dataset and a labelset, given to some people to work through. */
-export interface Task {
-  id: number
-  name: string
-  desc?: string
-  annotation_level: string
-  dataset_id: number
-  dataset_name: string
-  labelset_id: number
-  labelset_name: string
-  annotators: Annotator[]
-  documents: number
-  /** Assignments touched at all, over assignments in total. */
-  done: number
-  total: number
-}
-
-/** What the new-task form collects. */
-export interface TaskSpec {
-  name: string
-  desc?: string
-  dataset_id: number
-  labelset_id: number
-  annotation_level: string
-  ann_guidelines?: string
+/** One column of a tab's table. */
+export interface Column {
+  key: string
+  label: string
   /**
-   * Email addresses.
-   *
-   * Not ids: whoever sets up a task knows who should do it, and those people
-   * have usually never opened the platform. Resolving an address to a person —
-   * creating one if they are new — is the host's job, and so is telling them.
+   * Right-aligned and quieter. For counts and dates — the things a reader
+   * scans down rather than reads across.
    */
-  annotators: string[]
+  align?: 'start' | 'end'
 }
 
 /**
- * Everything this component needs a host to be able to do.
+ * One thing in a tab's table.
  *
- * One object with methods rather than a dozen callback props, the same way
- * legal-annotation-kit takes a source. It keeps the wiring in one place and
- * makes "can this host run a workspace?" a question with a yes or no answer.
+ * Only `id` is required, and only so rows can be keyed and told apart. The
+ * rest is whatever the host's columns name, read by key and rendered as text
+ * unless the host takes over that cell with a slot.
  *
- * Nothing here is HTTP. A host talks to its own server, its own database, or a
- * fixture in a test, and this component never learns which.
+ * There is deliberately no index signature. One would make this stricter on
+ * paper and useless in practice: TypeScript gives implicit index signatures to
+ * type aliases but not to interfaces, so `list: getDatasets` would fail to
+ * typecheck for every host that declares its rows as interfaces — which is
+ * every host. Reading a key that is not there yields undefined and the cell is
+ * blank, which is the same thing an index signature would have promised.
  */
-export interface WorkspaceSource {
-  listTasks(): Promise<Task[]>
-  createTask(spec: TaskSpec): Promise<number>
-
-  listDatasets(): Promise<Dataset[]>
-
-  listLabelsets(): Promise<Labelset[]>
-  createLabelset(name: string, desc: string, labels: Label[]): Promise<number>
+export interface Row {
+  id: string | number
 }
 
-/** The annotation granularities a task can be set to. */
-export const ANNOTATION_LEVELS = [
-  'word',
-  'sentence',
-  'paragraph',
-  'character',
-  'document',
-] as const
+/** One tab: a name, a table, and optionally a way to add to it. */
+export interface WorkspaceTab {
+  /** Also the suffix of this tab's slots: `create-<id>`, `open-<id>`. */
+  id: string
+  label: string
+  columns: Column[]
 
-export type AnnotationLevel = (typeof ANNOTATION_LEVELS)[number]
+  /** Called whenever the tab is shown, and again after its modal closes. */
+  list(): Promise<Row[]>
+
+  /**
+   * The button that opens the create modal, worded for this tab — "New
+   * labelset", "Add documents". Omit it for a tab nothing is added to, and
+   * the button will not be there.
+   */
+  createLabel?: string
+
+  /** Heading inside the modal. Defaults to createLabel. */
+  createTitle?: string
+
+  /**
+   * Why nothing can be created at the moment — "A task needs documents and
+   * labels." Shown in place of the button, because a disabled control that
+   * does not say why is worse than no control.
+   */
+  createBlocked?: string
+
+  /**
+   * Whether a row opens. The host fills `open-<id>` with whatever opening one
+   * means here.
+   */
+  openable?: boolean
+
+  /** Shown when the tab has nothing in it yet. */
+  empty?: string
+}
