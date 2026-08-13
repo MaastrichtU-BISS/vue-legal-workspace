@@ -1,0 +1,51 @@
+{
+  "name": "vue-legal-workspace",
+  "version": "1.0.0",
+  "description": "The screens a stored annotation platform opens on: tasks, datasets and labelsets. Brings its own UI and none of its own storage.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MaastrichtU-BISS/vue-legal-workspace.git"
+  },
+  "homepage": "https://github.com/MaastrichtU-BISS/vue-legal-workspace#readme",
+  "bugs": {
+    "url": "https://github.com/MaastrichtU-BISS/vue-legal-workspace/issues"
+  },
+  "type": "module",
+  "main": "./dist/vue-legal-workspace.umd.js",
+  "module": "./dist/vue-legal-workspace.es.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/vue-legal-workspace.es.js",
+      "require": "./dist/vue-legal-workspace.umd.js"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build && node scripts/copy-types.mjs",
+    "dev": "vite build --watch",
+    "type-check": "vue-tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "legal",
+    "vue",
+    "annotation",
+    "workspace"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "vue": "^3.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^5.2.0",
+    "vue": "^3.4.0",
+    "vue-tsc": "^2.0.0"
+  }
+}
