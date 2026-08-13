@@ -1,7 +1,7 @@
 {
   "name": "vue-legal-workspace",
   "version": "1.0.0",
-  "description": "The screens a stored annotation platform opens on: tasks, datasets and labelsets. Brings its own UI and none of its own storage.",
+  "description": "A workspace shell for Vue: tabs, each listing its things in a table, with a modal you fill yourself. Brings its own UI, no storage and no opinion about what the things are.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MaastrichtU-BISS/vue-legal-workspace.git"
@@ -32,10 +32,11 @@
     "prepublishOnly": "npm run build"
   },
   "keywords": [
-    "legal",
     "vue",
-    "annotation",
-    "workspace"
+    "workspace",
+    "tabs",
+    "table",
+    "legal"
   ],
   "license": "MIT",
   "peerDependencies": {

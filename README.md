@@ -1,7 +1,12 @@
 # vue-legal-workspace
 
-The screens a stored annotation platform opens on: tasks, datasets and
-labelsets.
+The shell a platform people come back to opens on: tabs, each listing its
+things in a table, with a button that opens a modal to make another one.
+
+It knows nothing about what those things are. You pass in the tabs; you fill
+the modal and the opened row with slots named after them. A workspace over
+annotation tasks and a workspace over contract templates are this same
+component with different tabs.
 
 ```bash
 npm install vue-legal-workspace
@@ -10,77 +15,103 @@ npm install vue-legal-workspace
 ```vue
 <script setup lang="ts">
 import { LegalWorkspace } from 'vue-legal-workspace'
-import type { WorkspaceSource, Task } from 'vue-legal-workspace'
+import type { WorkspaceTab } from 'vue-legal-workspace'
 import 'vue-legal-workspace/style.css'
 
-const source: WorkspaceSource = {
-  listTasks: () => api.get('/tasks'),
-  createTask: (spec) => api.post('/tasks', spec),
-  listDatasets: () => api.get('/datasets'),
-  listLabelsets: () => api.get('/labelsets'),
-  createLabelset: (name, desc, labels) => api.post('/labelsets', { name, desc, labels }),
-}
+const tabs: WorkspaceTab[] = [
+  {
+    id: 'labelsets',
+    label: 'Labels',
+    columns: [
+      { key: 'name', label: 'Name' },
+      { key: 'labels', label: 'Labels' },
+      { key: 'task_count', label: 'Tasks', align: 'end' },
+    ],
+    list: () => api.get('/labelsets'),
+    createLabel: 'New labelset',
+    empty: 'No labelsets yet. A labelset is what annotators can apply.',
+  },
+  {
+    id: 'tasks',
+    label: 'Tasks',
+    columns: [
+      { key: 'name', label: 'Name' },
+      { key: 'dataset_name', label: 'Documents' },
+    ],
+    list: () => api.get('/tasks'),
+    createLabel: 'New task',
+    openable: true,
+  },
+]
 </script>
 
 <template>
-  <LegalWorkspace :source="source">
-    <template #new-dataset="{ done }">
-      <MyUploadComponent @saved="done" />
+  <LegalWorkspace :tabs="tabs">
+    <!-- What making one means, in a modal. -->
+    <template #create-labelsets="{ done, close }">
+      <MyLabelsetForm @created="done" @cancel="close" />
     </template>
-    <template #task="{ task }">
-      <MyAnnotationScreen :task-id="task.id" />
+
+    <!-- What opening one means. -->
+    <template #open-tasks="{ item }">
+      <MyAnnotator :task-id="item.id" />
+    </template>
+
+    <!-- Cells are text unless you take one over. -->
+    <template #cell-labelsets-labels="{ value }">
+      <span class="lw-chips">
+        <span v-for="l in value" :key="l.name" class="lw-chip">{{ l.name }}</span>
+      </span>
     </template>
   </LegalWorkspace>
 </template>
 ```
 
-## What it is for
+## The tab
 
-Most annotation tools are one fixed task. This is the difference between that
-and a platform people keep using: the work is made by whoever is using it, not
-by whoever set it up.
+```ts
+interface WorkspaceTab {
+  id: string                  // also the suffix of this tab's slot names
+  label: string
+  columns: { key: string; label: string; align?: 'start' | 'end' }[]
+  list(): Promise<Row[]>      // called on show, and after the modal closes
+  createLabel?: string        // omit and there is no button
+  createTitle?: string        // modal heading; defaults to createLabel
+  createBlocked?: string      // why not, shown instead of the button
+  openable?: boolean          // whether rows open
+  empty?: string
+}
+```
 
-Three tabs over three kinds of thing. **Datasets and labelsets stand on their
-own** rather than being steps inside making a task — the same documents can
-carry two tasks that label them differently, and comparing those is a large
-part of what annotation work is for. Folding either into the task form would
-mean re-uploading the documents to ask a second question about them.
+A `Row` needs only an `id`. Everything else is whatever your columns name.
 
-## It stores nothing
-
-Every read and write goes through the `WorkspaceSource` you pass in. Nothing
-here is HTTP: a host talks to its own server, its own database or a fixture in
-a test, and this component never learns which.
-
-That is also why `createDataset` is not part of the source. A labelset is a
-name and some labels, so this owns that form. A dataset is made by whatever
-your platform brings documents in with — an upload, a search, a folder — so
-that is the `#new-dataset` slot instead.
-
-## Annotators are email addresses
-
-`TaskSpec.annotators` is a list of addresses, not ids. Whoever sets up a task
-knows who should do it, and those people have usually never opened the platform.
-Resolving an address to a person — creating one if they are new — is the host's
-job, and so is telling them the task exists. This component says so on the form
-rather than implying an invitation was sent.
+Leaving `createLabel` off is how a tab becomes read-only, and leaving a tab out
+of the array is how it stops existing — so a host that computes its tabs can
+offer exactly what it can actually do.
 
 ## Slots
 
-| Slot | Receives | For |
-|---|---|---|
-| `#new-dataset` | `done` | Whatever makes a dataset. Call `done` when finished. |
-| `#task` | `task` | What can be done with a task once it is open. |
+| Slot | Props | For |
+| --- | --- | --- |
+| `create-<tabId>` | `close`, `done` | The modal's contents |
+| `open-<tabId>` | `item`, `close` | An opened row |
+| `cell-<tabId>-<colKey>` | `item`, `value` | One cell, your way |
 
-## Props and events
+`close` dismisses the modal; `done` means something was made — it also reloads
+the list and emits `created`. The list is reloaded on `close` too, because a
+slot may well have saved something before the person changed their mind about
+the rest.
 
-| | |
-|---|---|
-| `source` | Required. See `WorkspaceSource`. |
-| `tab` | Which tab opens first. Defaults to `"tasks"`. |
-| `canCreateDatasets` | Set false when there is no way to make one. |
-| `@openTask` | A task was opened. |
-| `@taskCreated`, `@labelsetCreated` | With the new id. |
+## Events
 
-`reload()` is exposed, for a host whose slot changed something behind the
-component's back.
+- `open(tabId, item)` — a row was opened
+- `created(tabId)` — a modal reported success
+
+## Exposes
+
+- `reload()` — for a host whose slot changed something while it was open
+
+## Storage
+
+None. This package draws tabs and tables; where the rows come from is entirely
+`list()`, and where a new one goes is entirely your slot. Nothing here is HTTP.
