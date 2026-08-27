@@ -164,7 +164,7 @@ function text(value: unknown): string {
     </section>
 
     <!-- The current tab's table. -->
-    <section v-else>
+    <section v-else class="lw-list">
       <div class="lw-bar">
         <h2>{{ current.label }}</h2>
         <span v-if="current.createBlocked" class="lw-muted">{{ current.createBlocked }}</span>

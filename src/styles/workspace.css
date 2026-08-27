@@ -22,7 +22,23 @@
   font-size: 14px;
   padding: 1rem;
   box-sizing: border-box;
-  min-height: 100%;
+
+  /* A column that fills its parent rather than growing past it.
+   *
+   * This was `min-height: 100%` on a block, which let an opened row grow to
+   * the height of whatever the host mounted in it — so a long document pushed
+   * the tab bar, the task title and the module's own toolbar off the top of
+   * the window, and the page scrolled instead of the document. A module built
+   * to fill its container and scroll inside itself, which is what
+   * legal-annotation-kit is, can only do that if it is given a height to fill.
+   *
+   * `flex: 1` needs a flex-column parent to mean anything. Where there isn't
+   * one it is simply ignored and this behaves as it did before, so a host that
+   * mounts the workspace in a plain block is no worse off. */
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .lw button {
@@ -142,6 +158,29 @@
   border-radius: 3px;
   background: #e5e7eb;
   color: #1f2937;
+}
+
+/* Everything below the tab bar takes the height that is left.
+ *
+ * The two are deliberately different. A list scrolls itself, because the rows
+ * are the content. An opened row does not: it hands its height to whatever the
+ * host mounted, so a module with its own toolbar and its own scrolling regions
+ * keeps both. Putting `overflow: auto` on .lw-open is what produces two
+ * scrollbars, one of which moves the toolbar. */
+
+.lw-list,
+.lw-open {
+  flex: 1;
+  min-height: 0;
+}
+
+.lw-list {
+  overflow-y: auto;
+}
+
+.lw-open {
+  display: flex;
+  flex-direction: column;
 }
 
 /* An opened row ----------------------------------------------------------- */
