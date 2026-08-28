@@ -72,6 +72,16 @@ export interface WorkspaceTab {
    */
   openable?: boolean
 
+  /**
+   * What the button at the end of an openable row says. Defaults to "Open".
+   *
+   * The button exists because a clickable table row is invisible: it looks
+   * exactly like one that does nothing until you happen to hover it. The whole
+   * row stays clickable — that is the larger target and people find it — but
+   * something has to say so first.
+   */
+  openLabel?: string
+
   /** Shown when the tab has nothing in it yet. */
   empty?: string
 }

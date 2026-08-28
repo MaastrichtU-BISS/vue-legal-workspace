@@ -193,6 +193,8 @@ function text(value: unknown): string {
             >
               {{ col.label }}
             </th>
+            <!-- Unlabelled: the buttons under it say what they do. -->
+            <th v-if="current.openable" class="lw-end" />
           </tr>
         </thead>
         <tbody>
@@ -216,6 +218,14 @@ function text(value: unknown): string {
               >
                 {{ text(cell(row, col.key)) }}
               </slot>
+            </td>
+
+            <!-- The row is still the click target; this is what says so.
+                 .stop because the row handler would otherwise run too. -->
+            <td v-if="current.openable" class="lw-end">
+              <button class="lw-open-btn" @click.stop="openRow(row)">
+                {{ current.openLabel || "Open" }}
+              </button>
             </td>
           </tr>
         </tbody>

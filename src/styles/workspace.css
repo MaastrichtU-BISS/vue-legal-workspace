@@ -136,6 +136,20 @@
   cursor: pointer;
 }
 
+/* Quiet until the row is under the cursor: the button is a signpost, not the
+   thing to look at while scanning a list. */
+.lw .lw-open-btn {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  color: #4b5563;
+}
+
+.lw-table tbody tr.lw-click:hover .lw-open-btn,
+.lw-table tbody tr.lw-click:focus-within .lw-open-btn {
+  border-color: #9ca3af;
+  color: #1f2937;
+}
+
 .lw-table tbody tr.lw-click:hover td,
 .lw-table tbody tr.lw-click:focus-visible td {
   background: #f9fafb;
@@ -176,6 +190,23 @@
 
 .lw-list {
   overflow-y: auto;
+}
+
+/*
+ * A table is read across, and a row stretched over a wide monitor is a row
+ * whose first and last column have nothing to do with each other. So the list
+ * gets a reading width and sits in the middle of whatever it is given.
+ *
+ * Only the list. An opened row hands its width to whatever the host mounted,
+ * and an annotation screen or a citation graph wants every pixel — capping
+ * those would be this package deciding how somebody else's component should
+ * be laid out.
+ *
+ * A host that disagrees sets --lw-max-width; `none` turns it off.
+ */
+.lw-list > * {
+  max-width: var(--lw-max-width, 64rem);
+  margin-inline: auto;
 }
 
 .lw-open {
